@@ -7,9 +7,14 @@ const $ = id => document.getElementById(id);
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Number.isInteger(s.seed) && s.opened) return s;
+    if (s && Number.isInteger(s.seed) && s.opened) {
+      if (!s.legacyOpened) {
+        s.legacyOpened = Object.fromEntries(Object.entries(s.opened).map(([y, days]) => [y, [...days]]));
+      }
+      return s;
+    }
   } catch {}
-  return { seed: crypto.getRandomValues(new Uint32Array(1))[0], opened: {} };
+  return { seed: crypto.getRandomValues(new Uint32Array(1))[0], opened: {}, legacyOpened: {} };
 }
 const state = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
@@ -55,6 +60,16 @@ let nextNumber = 2;
 const testOpened = new Set();
 const grid = $('grid');
 
+function getChallenge(d) {
+  return challenge(state.seed, d, (state.legacyOpened[year] || []).includes(d));
+}
+function amount(c) {
+  return c.exercise.seconds ? `${c.value} s` : `${c.value}`;
+}
+function image(c, phase) {
+  return `${IMG}${c.exercise.id}-${c.exercise.seconds ? 'main' : phase}.webp`;
+}
+
 function isPrime(n) {
   for (let i = 2; i * i <= n; i++) {
     if (n % i === 0) return false;
@@ -80,26 +95,27 @@ function render() {
     const isOpen = opened.includes(d) || testOpened.has(d);
     const isToday = d === today;
     if (isOpen) {
-      const c = challenge(state.seed, d);
+      const c = getChallenge(d);
       b.classList.add('open');
-      b.innerHTML = `<img src="${IMG}${c.exercise.id}-peak.webp" alt=""><b>${c.reps}</b>`;
+      b.innerHTML = `<img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
+      b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}`);
     } else {
       b.innerHTML = `<span>${d}</span>`;
       if (isToday) b.classList.add('today');
       else if (!testMode) b.classList.add('locked');
+      b.setAttribute('aria-label', `Jour ${d}`);
     }
-    b.setAttribute('aria-label', isOpen ? `Jour ${d} : ${challenge(state.seed, d).reps}` : `Jour ${d}`);
     b.dataset.day = d;
     grid.appendChild(b);
   }
 }
 
 function show(d) {
-  const c = challenge(state.seed, d);
-  $('rCount').textContent = c.reps;
+  const c = getChallenge(d);
+  $('rCount').textContent = amount(c);
   $('rName').textContent = c.exercise.name;
-  $('rA').src = `${IMG}${c.exercise.id}-start.webp`;
-  $('rB').src = `${IMG}${c.exercise.id}-peak.webp`;
+  $('rA').src = image(c, 'start');
+  $('rB').src = image(c, 'peak');
   $('reveal').hidden = false;
 }
 

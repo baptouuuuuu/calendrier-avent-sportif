@@ -2,8 +2,13 @@ export const RANGES = [[1, 10, 15, 25], [11, 20, 25, 40], [21, 23, 30, 50]];
 export const EXERCISES = [
   { id: 'wide-grip-push-ups', name: 'Pompes larges' },
   { id: 'push-up', name: 'Pompes classiques' },
-  { id: 'diamond-push-ups', name: 'Pompes diamant' }
+  { id: 'diamond-push-ups', name: 'Pompes diamant' },
+  { id: 'bodyweight-squat', name: 'Squats classiques' },
+  { id: 'cossack-squat', name: 'Squats cosaques' },
+  { id: 'plank', name: 'Gainage', seconds: [30, 90] },
+  { id: 'wall-sit', name: 'Chaise', seconds: [30, 60] }
 ];
+const ORIGINAL_EXERCISES = EXERCISES.slice(0, 3);
 
 function mulberry32(a) {
   return () => {
@@ -15,12 +20,17 @@ function mulberry32(a) {
 }
 
 // Deterministic per (seed, day) so a revealed box never changes.
-export function challenge(seed, day) {
+export function challenge(seed, day, original = false) {
   const rnd = mulberry32((seed ^ Math.imul(day, 0x9E3779B1)) >>> 0);
-  const exercise = EXERCISES[Math.floor(rnd() * EXERCISES.length)];
-  if (day === 24) return { exercise, reps: 60 };
+  const exercises = original ? ORIGINAL_EXERCISES : EXERCISES;
+  const exercise = exercises[Math.floor(rnd() * exercises.length)];
+  if (exercise.seconds) {
+    const [min, max] = exercise.seconds;
+    return { exercise, value: min + 10 * Math.floor(rnd() * ((max - min) / 10 + 1)) };
+  }
+  if (day === 24) return { exercise, value: 60 };
   const [, , min, max] = RANGES.find(([a, b]) => day >= a && day <= b);
-  return { exercise, reps: min + Math.floor(rnd() * (max - min + 1)) };
+  return { exercise, value: min + Math.floor(rnd() * (max - min + 1)) };
 }
 
 export function parisDate(ms) {

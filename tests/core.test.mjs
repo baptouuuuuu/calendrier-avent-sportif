@@ -1,0 +1,39 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { challenge } from '../core.js';
+
+test('les anciens défis gardent leur exercice et leur nombre', () => {
+  for (const [seed, day, id, value] of [
+    [123, 1, 'push-up', 21],
+    [123, 12, 'push-up', 29],
+    [123, 24, 'diamond-push-ups', 60],
+    [999, 7, 'push-up', 18]
+  ]) {
+    const c = challenge(seed, day, true);
+    assert.equal(c.exercise.id, id);
+    assert.equal(c.value, value);
+  }
+});
+
+test('les durées respectent les limites et les paliers de dix secondes', () => {
+  const durations = new Map([['plank', new Set()], ['wall-sit', new Set()]]);
+  const exercises = new Set();
+  for (let seed = 0; seed < 1000; seed++) {
+    for (const day of [1, 12, 24]) {
+      const c = challenge(seed, day);
+      exercises.add(c.exercise.id);
+      if (durations.has(c.exercise.id)) {
+        const max = c.exercise.id === 'plank' ? 90 : 60;
+        assert.ok(c.value >= 30 && c.value <= max && c.value % 10 === 0);
+        durations.get(c.exercise.id).add(c.value);
+      } else {
+        const [min, max] = day === 1 ? [15, 25] : day === 12 ? [25, 40] : [60, 60];
+        assert.ok(c.value >= min && c.value <= max);
+      }
+      assert.deepEqual(challenge(seed, day), c);
+    }
+  }
+  assert.equal(exercises.size, 7);
+  assert.deepEqual([...durations.get('plank')].sort((a, b) => a - b), [30, 40, 50, 60, 70, 80, 90]);
+  assert.deepEqual([...durations.get('wall-sit')].sort((a, b) => a - b), [30, 40, 50, 60]);
+});
