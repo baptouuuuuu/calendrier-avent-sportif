@@ -60,6 +60,10 @@ let nextNumber = 2;
 const testOpened = new Set();
 const grid = $('grid');
 
+function isOpened(d) {
+  return (state.opened[year] || []).includes(d) || testOpened.has(d);
+}
+
 function getChallenge(d) {
   return challenge(state.seed, d, (state.legacyOpened[year] || []).includes(d));
 }
@@ -86,19 +90,19 @@ function advanceSequence(d) {
 }
 
 function render() {
-  const opened = state.opened[year] || [];
   grid.innerHTML = '';
   for (let d = 1; d <= 24; d++) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'box c' + (d % 4);
-    const isOpen = opened.includes(d) || testOpened.has(d);
+    const isOpen = isOpened(d);
     const isToday = d === today;
     if (isOpen) {
       const c = getChallenge(d);
       b.classList.add('open');
       b.innerHTML = `<img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
       b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}`);
+      b.title = 'Appui long pour voir l’exercice';
     } else {
       b.innerHTML = `<span>${d}</span>`;
       if (isToday) b.classList.add('today');
@@ -119,13 +123,72 @@ function show(d) {
   $('reveal').hidden = false;
 }
 
+let press = null;
+let suppressClick = false;
+
+function cancelPress() {
+  if (press) clearTimeout(press.timer);
+  press = null;
+}
+
+function startPress(b, details) {
+  cancelPress();
+  suppressClick = false;
+  const d = +b.dataset.day;
+  if (!isOpened(d)) return;
+  press = { ...details, timer: setTimeout(() => {
+    suppressClick = true;
+    show(d);
+  }, 600) };
+}
+
+grid.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.box');
+  if (!b || !e.isPrimary || e.button !== 0) return;
+  startPress(b, { pointerId: e.pointerId, x: e.clientX, y: e.clientY });
+  if (press) b.setPointerCapture(e.pointerId);
+});
+grid.addEventListener('pointermove', e => {
+  if (press?.pointerId === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress();
+});
+grid.addEventListener('pointerup', e => {
+  if (press?.pointerId === e.pointerId) {
+    cancelPress();
+    setTimeout(() => { suppressClick = false; }, 0);
+  }
+});
+grid.addEventListener('pointercancel', e => {
+  if (press?.pointerId === e.pointerId) cancelPress();
+  suppressClick = false;
+});
+grid.addEventListener('contextmenu', e => {
+  const b = e.target.closest('.box');
+  if (b && isOpened(+b.dataset.day)) e.preventDefault();
+});
+grid.addEventListener('keydown', e => {
+  const b = e.target.closest('.box');
+  if (b && e.key === ' ' && !e.repeat) startPress(b, { keyboard: true });
+});
+grid.addEventListener('keyup', e => {
+  if (e.key === ' ' && press?.keyboard) {
+    cancelPress();
+    setTimeout(() => { suppressClick = false; }, 0);
+  }
+});
+grid.addEventListener('focusout', () => {
+  if (press?.keyboard) cancelPress();
+});
+
 grid.addEventListener('click', e => {
+  if (suppressClick) {
+    suppressClick = false;
+    return;
+  }
   const b = e.target.closest('.box');
   if (!b) return;
   const d = +b.dataset.day;
   advanceSequence(d);
-  const opened = state.opened[year] || [];
-  if (opened.includes(d) || testOpened.has(d)) return show(d);
+  if (isOpened(d)) return;
   if (!testMode && d !== today) {
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     return;
@@ -137,7 +200,7 @@ grid.addEventListener('click', e => {
     save();
   }
   render();
-  show(d);
+  if (!testMode) show(d);
 });
 $('reveal').addEventListener('click', () => { $('reveal').hidden = true; });
 
