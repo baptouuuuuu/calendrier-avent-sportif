@@ -50,7 +50,25 @@ function parisOffset(ms) {
 
 let today = 0; // 0 = nothing openable
 let year = 0;
+let testMode = false;
+let nextNumber = 2;
+const testOpened = new Set();
 const grid = $('grid');
+
+function isPrime(n) {
+  for (let i = 2; i * i <= n; i++) {
+    if (n % i === 0) return false;
+  }
+  return n >= 2;
+}
+
+function advanceSequence(d) {
+  if (testMode) return;
+  if (d !== nextNumber) nextNumber = 2;
+  if (d !== nextNumber) return;
+  do { nextNumber++; } while (!isPrime(nextNumber));
+  if (nextNumber > 24) testMode = true;
+}
 
 function render() {
   const opened = state.opened[year] || [];
@@ -59,7 +77,7 @@ function render() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'box c' + (d % 4);
-    const isOpen = opened.includes(d);
+    const isOpen = opened.includes(d) || testOpened.has(d);
     const isToday = d === today;
     if (isOpen) {
       const c = challenge(state.seed, d);
@@ -68,7 +86,7 @@ function render() {
     } else {
       b.innerHTML = `<span>${d}</span>`;
       if (isToday) b.classList.add('today');
-      else b.classList.add('locked');
+      else if (!testMode) b.classList.add('locked');
     }
     b.setAttribute('aria-label', isOpen ? `Jour ${d} : ${challenge(state.seed, d).reps}` : `Jour ${d}`);
     b.dataset.day = d;
@@ -89,14 +107,19 @@ grid.addEventListener('click', e => {
   const b = e.target.closest('.box');
   if (!b) return;
   const d = +b.dataset.day;
-  const opened = state.opened[year] || (state.opened[year] = []);
-  if (opened.includes(d)) return show(d);
-  if (d !== today) {
+  advanceSequence(d);
+  const opened = state.opened[year] || [];
+  if (opened.includes(d) || testOpened.has(d)) return show(d);
+  if (!testMode && d !== today) {
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     return;
   }
-  opened.push(d);
-  save();
+  if (testMode) {
+    testOpened.add(d);
+  } else {
+    (state.opened[year] || (state.opened[year] = [])).push(d);
+    save();
+  }
   render();
   show(d);
 });
