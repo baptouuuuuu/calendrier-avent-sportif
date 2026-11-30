@@ -33,7 +33,27 @@ test('les durées respectent les limites et les paliers de dix secondes', () => 
       assert.deepEqual(challenge(seed, day), c);
     }
   }
-  assert.equal(exercises.size, 7);
+  assert.equal(exercises.size, 9);
   assert.deepEqual([...durations.get('plank')].sort((a, b) => a - b), [30, 40, 50, 60, 70, 80, 90]);
   assert.deepEqual([...durations.get('wall-sit')].sort((a, b) => a - b), [30, 40, 50, 60]);
+});
+
+test('les nouveaux calendriers ne proposent jamais deux exercices identiques à la suite', () => {
+  for (let seed = 0; seed < 100; seed++) {
+    let previous;
+    for (let day = 1; day <= 24; day++) {
+      const { exercise } = challenge(seed, day);
+      assert.notEqual(exercise.id, previous, `seed ${seed}, jour ${day}`);
+      previous = exercise.id;
+    }
+  }
+});
+
+test('les élévations des mollets et Superman font partie des exercices proposés', () => {
+  const exercises = new Set();
+  for (let seed = 0; seed < 1000; seed++) {
+    exercises.add(challenge(seed, 1).exercise.id);
+  }
+  assert.ok(exercises.has('bodyweight-calf-raise'));
+  assert.ok(exercises.has('superman'));
 });

@@ -6,7 +6,9 @@ export const EXERCISES = [
   { id: 'bodyweight-squat', name: 'Squats classiques' },
   { id: 'cossack-squat', name: 'Squats cosaques' },
   { id: 'plank', name: 'Gainage', seconds: [30, 90] },
-  { id: 'wall-sit', name: 'Chaise', seconds: [30, 60] }
+  { id: 'wall-sit', name: 'Chaise', seconds: [30, 60] },
+  { id: 'bodyweight-calf-raise', name: 'Élévations des mollets' },
+  { id: 'superman', name: 'Superman' }
 ];
 const ORIGINAL_EXERCISES = EXERCISES.slice(0, 3);
 
@@ -23,7 +25,11 @@ function mulberry32(a) {
 export function challenge(seed, day, original = false) {
   const rnd = mulberry32((seed ^ Math.imul(day, 0x9E3779B1)) >>> 0);
   const exercises = original ? ORIGINAL_EXERCISES : EXERCISES;
-  const exercise = exercises[Math.floor(rnd() * exercises.length)];
+  const previous = !original && day > 1 ? challenge(seed, day - 1).exercise.id : null;
+  const choices = !original && day > 1
+    ? exercises.filter(({ id }) => id !== previous)
+    : exercises;
+  const exercise = choices[Math.floor(rnd() * choices.length)];
   if (exercise.seconds) {
     const [min, max] = exercise.seconds;
     return { exercise, value: min + 10 * Math.floor(rnd() * ((max - min) / 10 + 1)) };

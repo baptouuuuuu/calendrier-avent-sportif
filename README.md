@@ -2,7 +2,7 @@
 
 Un défi par jour jusqu'au 24 décembre (heure de Paris, lue côté serveur). Tirage unique par personne, enregistré localement.
 
-Les défis proposent des pompes, des squats classiques ou cosaques, du gainage (30 à 90 secondes) et la chaise (30 à 60 secondes). Les durées progressent par tranches de 10 secondes. Les cases déjà ouvertes conservent leur défi d'origine.
+Les défis proposent des pompes, des squats classiques ou cosaques, du gainage (30 à 90 secondes), la chaise (30 à 60 secondes), des élévations des mollets et l'exercice du Superman. Les durées progressent par tranches de 10 secondes et un même exercice n'apparaît jamais deux jours de suite. Les cases déjà ouvertes conservent leur défi d'origine.
 
 Images des exercices : [RepDB](https://repdb.co) ([licence](https://github.com/RepDB/exercise-dataset/blob/f12da458a90f353a86c953f204304d5a8bd98275/LICENSE-DATA.md)).
 
