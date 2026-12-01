@@ -56,7 +56,7 @@ function parisOffset(ms) {
 let today = 0; // 0 = nothing openable
 let year = 0;
 let testMode = false;
-let nextNumber = 2;
+const testNumbers = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23]);
 const testOpened = new Set();
 const grid = $('grid');
 
@@ -74,21 +74,6 @@ function image(c, phase) {
   return `${IMG}${c.exercise.id}-${c.exercise.seconds ? 'main' : phase}.webp`;
 }
 
-function isPrime(n) {
-  for (let i = 2; i * i <= n; i++) {
-    if (n % i === 0) return false;
-  }
-  return n >= 2;
-}
-
-function advanceSequence(d) {
-  if (testMode) return;
-  if (d !== nextNumber) nextNumber = 2;
-  if (d !== nextNumber) return;
-  do { nextNumber++; } while (!isPrime(nextNumber));
-  if (nextNumber > 24) testMode = true;
-}
-
 function render() {
   grid.innerHTML = '';
   for (const d of calendarOrder(state.seed)) {
@@ -102,7 +87,7 @@ function render() {
       b.classList.add('open');
       b.innerHTML = `<img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
       b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}`);
-      b.title = 'Appui long pour voir l’exercice';
+      b.title = 'Cliquer pour voir l’exercice';
     } else {
       b.innerHTML = `<span>${d}</span>`;
       if (isToday) b.classList.add('today');
@@ -135,10 +120,11 @@ function startPress(b, details) {
   cancelPress();
   suppressClick = false;
   const d = +b.dataset.day;
-  if (!isOpened(d)) return;
+  if (testMode || !testNumbers.has(d)) return;
   press = { ...details, timer: setTimeout(() => {
     suppressClick = true;
-    show(d);
+    testMode = true;
+    render();
   }, 600) };
 }
 
@@ -163,7 +149,7 @@ grid.addEventListener('pointercancel', e => {
 });
 grid.addEventListener('contextmenu', e => {
   const b = e.target.closest('.box');
-  if (b && isOpened(+b.dataset.day)) e.preventDefault();
+  if (b && (isOpened(+b.dataset.day) || testNumbers.has(+b.dataset.day))) e.preventDefault();
 });
 grid.addEventListener('keydown', e => {
   const b = e.target.closest('.box');
@@ -187,8 +173,10 @@ grid.addEventListener('click', e => {
   const b = e.target.closest('.box');
   if (!b) return;
   const d = +b.dataset.day;
-  advanceSequence(d);
-  if (isOpened(d)) return;
+  if (isOpened(d)) {
+    show(d);
+    return;
+  }
   if (!testMode && d !== today) {
     b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
     return;

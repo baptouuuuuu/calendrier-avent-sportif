@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 
-test('ouverture des cases et appui long', async () => {
+test('ouverture des exercices au clic et activation du mode test par appui long', async () => {
   class Element {
     constructor() {
       this.dataset = {};
@@ -53,34 +53,28 @@ test('ouverture des cases et appui long', async () => {
     assert.equal(reveal.hidden, false);
     reveal.fire('click');
     click(1);
-    assert.equal(reveal.hidden, true);
-
-    for (const day of [2, 3, 5, 7, 11, 13, 17, 19, 23]) click(day);
-    assert.ok(box(23).classList.contains('open'));
-    assert.equal(reveal.hidden, true);
-    click(4);
-    assert.ok(box(4).classList.contains('open'));
-    click(4);
-    assert.equal(reveal.hidden, true);
-
-    const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 10, clientY: 10 };
-    grid.fire('pointerdown', box(4), pointer);
-    await new Promise(resolve => setTimeout(resolve, 650));
-    assert.equal(reveal.hidden, false);
-    grid.fire('pointerup', box(4), pointer);
-    click(4);
     assert.equal(reveal.hidden, false);
     reveal.fire('click');
 
-    grid.fire('pointerdown', box(4), pointer);
-    grid.fire('pointermove', box(4), { ...pointer, clientX: 30 });
+    click(4);
+    assert.ok(box(4).classList.contains('locked'));
+
+    const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 10, clientY: 10 };
+    grid.fire('pointerdown', box(3), pointer);
+    grid.fire('pointermove', box(3), { ...pointer, clientX: 30 });
+    await new Promise(resolve => setTimeout(resolve, 650));
+    assert.ok(box(4).classList.contains('locked'));
+    grid.fire('pointerup', box(3), pointer);
+
+    grid.fire('pointerdown', box(2), pointer);
     await new Promise(resolve => setTimeout(resolve, 650));
     assert.equal(reveal.hidden, true);
-
-    grid.fire('keydown', box(4), { key: ' ', repeat: false });
-    await new Promise(resolve => setTimeout(resolve, 650));
-    assert.equal(reveal.hidden, false);
-    grid.fire('keyup', box(4), { key: ' ' });
+    grid.fire('pointerup', box(2), pointer);
+    click(2);
+    assert.ok(!box(4).classList.contains('locked'));
+    click(4);
+    assert.ok(box(4).classList.contains('open'));
+    assert.equal(reveal.hidden, true);
     click(4);
     assert.equal(reveal.hidden, false);
     assert.deepEqual(JSON.parse(stored.get('avent-pompes-v1')).opened['2026'], [1]);
