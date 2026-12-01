@@ -165,6 +165,7 @@ test('le niveau choisi s’applique aux cases suivantes et ne modifie pas une ca
     const saved = JSON.parse(stored.get('avent-pompes-v1'));
     assert.equal(saved.difficulty, 'extreme');
     assert.equal(saved.openedDifficulties['2026']['1'], 'extreme');
+    assert.match(box(1).innerHTML, /class="difficulty-tag difficulty-extreme">Extrême<\/small>/);
 
     difficulty.value = 'beginner';
     difficulty.fire('change', difficulty, { target: difficulty });

@@ -2,9 +2,9 @@
 
 Un défi par jour jusqu'au 24 décembre (heure de Paris, lue côté serveur). Tirage unique par personne, enregistré localement. Les cases sont mélangées dans un ordre propre à chaque personne, qui reste stable après rechargement.
 
-Les défis proposent des pompes, des squats classiques ou cosaques, du gainage (30 à 90 secondes), la chaise (30 à 60 secondes), des élévations des mollets et l'exercice du Superman. Les durées progressent par tranches de 10 secondes et un même exercice n'apparaît jamais deux jours de suite. Les cases déjà ouvertes conservent leur défi d'origine.
+Les défis proposent des pompes, des squats classiques ou cosaques, du gainage (30 à 90 secondes en mode moyen), la chaise (30 à 60 secondes en mode moyen), des élévations des mollets et l'exercice du Superman. Les durées progressent par tranches de 10 secondes et un même exercice n'apparaît jamais deux jours de suite. Les cases déjà ouvertes conservent leur défi d'origine.
 
-La difficulté des prochaines cases est réglable de débutant à extrême (moyen par défaut) ; elle ajuste le nombre de répétitions, sans changer les durées des exercices chronométrés.
+La difficulté des prochaines cases est réglable de débutant à extrême (moyen par défaut) ; elle ajuste les répétitions et les durées chronométrées. Les niveaux correspondent à 50 %, 75 %, 100 %, 150 % et 200 %. Chaque case ouverte conserve son niveau, affiché par un badge coloré.
 
 Un clic sur une case ouverte affiche à nouveau son exercice. Pour activer le mode test, cliquez trois fois sur la case 24, puis maintenez la case 1 appuyée (ou maintenez la barre d'espace au clavier) ; les cases s'y ouvrent sans afficher la fenêtre.
 

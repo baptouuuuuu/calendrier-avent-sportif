@@ -1,4 +1,4 @@
-import { calendarOrder, challenge, DIFFICULTY_LEVELS, parisDate } from './core.js';
+import { calendarOrder, challenge, DIFFICULTY_LABELS, DIFFICULTY_LEVELS, parisDate } from './core.js';
 
 const IMG = 'https://raw.githubusercontent.com/RepDB/exercise-dataset/f12da458a90f353a86c953f204304d5a8bd98275/images/flat/';
 const KEY = 'avent-pompes-v1';
@@ -98,8 +98,8 @@ function render() {
     if (isOpen) {
       const c = getChallenge(d);
       b.classList.add('open');
-      b.innerHTML = `<span class="day-number" aria-hidden="true">${d}</span><img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
-      b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}`);
+      b.innerHTML = `<span class="day-number" aria-hidden="true">${d}</span><small class="difficulty-tag difficulty-${c.difficulty}">${DIFFICULTY_LABELS[c.difficulty]}</small><img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
+      b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}, difficulté ${DIFFICULTY_LABELS[c.difficulty]}`);
       b.title = 'Cliquer pour voir l’exercice';
     } else {
       b.innerHTML = `<span>${d}</span>`;

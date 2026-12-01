@@ -37,6 +37,13 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;
 .box.open::before,.box.open::after{display:none}
 .box.open .day-number{position:absolute;top:3px;left:3px;z-index:1;min-width:1.6em;height:1.6em;
  font-size:clamp(10px,2.8vw,14px);background:#9d1424;color:#fff;text-shadow:none}
+.box.open .difficulty-tag{position:absolute;top:4px;right:4px;z-index:1;
+ padding:2px 4px;border-radius:8px;color:#fff;font-size:clamp(7px,2.2vw,10px);font-weight:700;line-height:1.2}
+.difficulty-beginner{background:#2e7d32}
+.difficulty-easy{background:#00897b}
+.difficulty-medium{background:#1976d2}
+.difficulty-hard{background:#ef6c00}
+.difficulty-extreme{background:#c62828}
 .box.open img{width:100%;flex:1;min-height:0;object-fit:contain;padding:2px 2px 0}
 .box.open b{font-size:clamp(15px,5.4vw,24px);line-height:1;padding-bottom:4px}
 .shake{animation:shake .35s}

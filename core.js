@@ -1,6 +1,13 @@
 export const RANGES = [[1, 10, 15, 25], [11, 20, 25, 40], [21, 23, 30, 50]];
 export const DIFFICULTY_LEVELS = ['beginner', 'easy', 'medium', 'hard', 'extreme'];
-const DIFFICULTY_MULTIPLIERS = { beginner: 0.5, easy: 0.75, medium: 1, hard: 1.25, extreme: 1.5 };
+export const DIFFICULTY_LABELS = {
+  beginner: 'Débutant',
+  easy: 'Facile',
+  medium: 'Moyen',
+  hard: 'Difficile',
+  extreme: 'Extrême'
+};
+const DIFFICULTY_MULTIPLIERS = { beginner: 0.5, easy: 0.75, medium: 1, hard: 1.5, extreme: 2 };
 export const EXERCISES = [
   { id: 'wide-grip-push-ups', name: 'Pompes larges' },
   { id: 'push-up', name: 'Pompes classiques' },
@@ -46,14 +53,16 @@ export function challenge(seed, day, original = false, difficulty = 'medium') {
   const exercise = choices[Math.floor(rnd() * choices.length)];
   if (exercise.seconds) {
     const [min, max] = exercise.seconds;
-    return { exercise, value: min + 10 * Math.floor(rnd() * ((max - min) / 10 + 1)) };
+    const baseValue = min + 10 * Math.floor(rnd() * ((max - min) / 10 + 1));
+    const value = Math.max(10, Math.round(baseValue * multiplier / 10) * 10);
+    return { exercise, value, difficulty };
   }
   let baseValue = 60;
   if (day !== 24) {
     const [, , min, max] = RANGES.find(([a, b]) => day >= a && day <= b);
     baseValue = min + Math.floor(rnd() * (max - min + 1));
   }
-  return { exercise, value: Math.max(1, Math.round(baseValue * multiplier)) };
+  return { exercise, value: Math.max(1, Math.round(baseValue * multiplier)), difficulty };
 }
 
 export function parisDate(ms) {

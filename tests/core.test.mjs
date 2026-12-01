@@ -47,7 +47,7 @@ test('les durées respectent les limites et les paliers de dix secondes', () => 
   assert.deepEqual([...durations.get('wall-sit')].sort((a, b) => a - b), [30, 40, 50, 60]);
 });
 
-test('la difficulté ajuste les répétitions sans modifier les durées', () => {
+test('la difficulté ajuste les répétitions et les durées', () => {
   for (let seed = 0; seed < 100; seed++) {
     for (let day = 1; day <= 24; day++) {
       const medium = challenge(seed, day);
@@ -55,12 +55,15 @@ test('la difficulté ajuste les répétitions sans modifier les durées', () => 
         .map(level => challenge(seed, day, false, level));
       assert.ok(levels.every(({ exercise }) => exercise.id === medium.exercise.id));
       if (medium.exercise.seconds) {
-        assert.ok(levels.every(({ value }) => value === medium.value));
+        assert.deepEqual(levels.map(({ value }) => value), [
+          0.5, 0.75, 1, 1.5, 2
+        ].map(multiplier => Math.max(10, Math.round(medium.value * multiplier / 10) * 10)));
       } else {
         assert.deepEqual(levels.map(({ value }) => value), [
-          0.5, 0.75, 1, 1.25, 1.5
+          0.5, 0.75, 1, 1.5, 2
         ].map(multiplier => Math.max(1, Math.round(medium.value * multiplier))));
       }
+      assert.deepEqual(levels.map(({ difficulty }) => difficulty), ['beginner', 'easy', 'medium', 'hard', 'extreme']);
     }
   }
   assert.throws(() => challenge(1, 1, false, 'unknown'), RangeError);
