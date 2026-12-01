@@ -1,6 +1,6 @@
 # Calendrier de l'avent – sport
 
-Un défi par jour jusqu'au 24 décembre (heure de Paris, lue côté serveur). Tirage unique par personne, enregistré localement.
+Un défi par jour jusqu'au 24 décembre (heure de Paris, lue côté serveur). Tirage unique par personne, enregistré localement. Les cases sont mélangées dans un ordre propre à chaque personne, qui reste stable après rechargement.
 
 Les défis proposent des pompes, des squats classiques ou cosaques, du gainage (30 à 90 secondes), la chaise (30 à 60 secondes), des élévations des mollets et l'exercice du Superman. Les durées progressent par tranches de 10 secondes et un même exercice n'apparaît jamais deux jours de suite. Les cases déjà ouvertes conservent leur défi d'origine.
 

@@ -1,4 +1,4 @@
-import { challenge, parisDate } from './core.js';
+import { calendarOrder, challenge, parisDate } from './core.js';
 
 const IMG = 'https://raw.githubusercontent.com/RepDB/exercise-dataset/f12da458a90f353a86c953f204304d5a8bd98275/images/flat/';
 const KEY = 'avent-pompes-v1';
@@ -91,7 +91,7 @@ function advanceSequence(d) {
 
 function render() {
   grid.innerHTML = '';
-  for (let d = 1; d <= 24; d++) {
+  for (const d of calendarOrder(state.seed)) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'box c' + (d % 4);

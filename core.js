@@ -21,6 +21,16 @@ function mulberry32(a) {
   };
 }
 
+export function calendarOrder(seed) {
+  const rnd = mulberry32((seed ^ 0xA341316C) >>> 0);
+  const days = Array.from({ length: 24 }, (_, i) => i + 1);
+  for (let i = days.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [days[i], days[j]] = [days[j], days[i]];
+  }
+  return days;
+}
+
 // Deterministic per (seed, day) so a revealed box never changes.
 export function challenge(seed, day, original = false) {
   const rnd = mulberry32((seed ^ Math.imul(day, 0x9E3779B1)) >>> 0);

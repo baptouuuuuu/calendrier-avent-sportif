@@ -45,7 +45,7 @@ test('ouverture des cases et appui long', async () => {
     await import('../app.js');
     await new Promise(resolve => setImmediate(resolve));
     const { grid, reveal } = elements;
-    const box = day => grid.children[day - 1];
+    const box = day => grid.children.find(child => +child.dataset.day === day);
     const click = day => grid.fire('click', box(day));
 
     click(1);

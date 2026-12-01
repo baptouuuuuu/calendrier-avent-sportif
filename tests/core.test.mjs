@@ -1,6 +1,15 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { challenge } from '../core.js';
+import { calendarOrder, challenge } from '../core.js';
+
+test('les cases sont mélangées dans un ordre stable et complet', () => {
+  for (const seed of [0, 123, 999]) {
+    const order = calendarOrder(seed);
+    assert.deepEqual(order, calendarOrder(seed));
+    assert.deepEqual([...order].sort((a, b) => a - b), Array.from({ length: 24 }, (_, i) => i + 1));
+    assert.notDeepEqual(order, Array.from({ length: 24 }, (_, i) => i + 1));
+  }
+});
 
 test('les anciens défis gardent leur exercice et leur nombre', () => {
   for (const [seed, day, id, value] of [
