@@ -1,35 +1,39 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 
-test('ouverture des exercices au clic et activation du mode test par appui long', async () => {
-  class Element {
-    constructor() {
-      this.dataset = {};
-      this.children = [];
-      this.listeners = {};
-      this.classes = new Set();
-      this.classList = {
-        add: name => this.classes.add(name),
-        remove: name => this.classes.delete(name),
-        contains: name => this.classes.has(name)
-      };
-    }
-    set innerHTML(value) { this.children = []; }
-    appendChild(child) { this.children.push(child); }
-    setAttribute() {}
-    setPointerCapture() {}
-    closest() { return this; }
-    addEventListener(type, fn) { this.listeners[type] = fn; }
-    fire(type, target = this, extra = {}) {
-      this.listeners[type]?.({ target, ...extra });
-    }
+class Element {
+  constructor() {
+    this.dataset = {};
+    this.children = [];
+    this.listeners = {};
+    this.classes = new Set();
+    this.classList = {
+      add: name => this.classes.add(name),
+      remove: name => this.classes.delete(name),
+      contains: name => this.classes.has(name)
+    };
   }
+  set innerHTML(value) { this.html = value; this.children = []; }
+  get innerHTML() { return this.html; }
+  appendChild(child) { this.children.push(child); }
+  setAttribute() {}
+  setPointerCapture() {}
+  closest() { return this; }
+  addEventListener(type, fn) { this.listeners[type] = fn; }
+  fire(type, target = this, extra = {}) {
+    this.listeners[type]?.({ target, ...extra });
+  }
+}
 
+let instance = 0;
+async function setup(opened = []) {
   const elements = Object.fromEntries(
     ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB'].map(id => [id, new Element()])
   );
   elements.reveal.hidden = true;
-  const stored = new Map();
+  const stored = new Map([['avent-pompes-v1', JSON.stringify({
+    seed: 1, opened: { 2026: opened }, legacyOpened: {}
+  })]]);
   const globals = {
     document: { getElementById: id => elements[id], createElement: () => new Element() },
     localStorage: {
@@ -41,47 +45,107 @@ test('ouverture des exercices au clic et activation du mode test par appui long'
   };
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   Object.assign(globalThis, globals);
+  await import(`../app.js?test=${instance++}`);
+  await new Promise(resolve => setImmediate(resolve));
+  return {
+    ...elements, stored,
+    restore() {
+      for (const [key, descriptor] of Object.entries(previous)) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+        else delete globalThis[key];
+      }
+    }
+  };
+}
+
+const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 10, clientY: 10 };
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+test('trois clics sur 24 puis un appui long sur 1 activent le mode test', async () => {
+  const { grid, reveal, stored, restore } = await setup();
   try {
-    await import('../app.js');
-    await new Promise(resolve => setImmediate(resolve));
-    const { grid, reveal } = elements;
     const box = day => grid.children.find(child => +child.dataset.day === day);
     const click = day => grid.fire('click', box(day));
+    const longPress = async day => {
+      grid.fire('pointerdown', box(day), pointer);
+      await wait(650);
+      grid.fire('pointerup', box(day), pointer);
+      click(day);
+      await wait(0);
+    };
 
     click(1);
     assert.ok(box(1).classList.contains('open'));
+    assert.match(box(1).innerHTML, /class="day-number" aria-hidden="true">1<\/span>/);
     assert.equal(reveal.hidden, false);
     reveal.fire('click');
     click(1);
     assert.equal(reveal.hidden, false);
     reveal.fire('click');
 
-    click(4);
+    await longPress(2);
     assert.ok(box(4).classList.contains('locked'));
-
-    const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 10, clientY: 10 };
-    grid.fire('pointerdown', box(3), pointer);
-    grid.fire('pointermove', box(3), { ...pointer, clientX: 30 });
-    await new Promise(resolve => setTimeout(resolve, 650));
+    await longPress(24);
+    click(24);
+    click(24);
+    await longPress(1);
     assert.ok(box(4).classList.contains('locked'));
-    grid.fire('pointerup', box(3), pointer);
-
-    grid.fire('pointerdown', box(2), pointer);
-    await new Promise(resolve => setTimeout(resolve, 650));
     assert.equal(reveal.hidden, true);
-    grid.fire('pointerup', box(2), pointer);
-    click(2);
+
+    click(24);
+    click(24);
+    click(24);
+    click(4);
+    await longPress(1);
+    assert.ok(box(4).classList.contains('locked'));
+
+    click(24);
+    click(24);
+    click(24);
+    grid.fire('pointerdown', box(1), pointer);
+    grid.fire('pointermove', box(1), { ...pointer, clientX: 30 });
+    await wait(650);
+    assert.ok(box(4).classList.contains('locked'));
+
+    grid.fire('keydown', box(1), { key: ' ', repeat: false });
+    await wait(650);
+    grid.fire('keyup', box(1), { key: ' ' });
+    click(1);
+    await wait(0);
     assert.ok(!box(4).classList.contains('locked'));
+    assert.equal(reveal.hidden, true);
     click(4);
     assert.ok(box(4).classList.contains('open'));
+    assert.match(box(4).innerHTML, /class="day-number" aria-hidden="true">4<\/span>/);
     assert.equal(reveal.hidden, true);
     click(4);
     assert.equal(reveal.hidden, false);
     assert.deepEqual(JSON.parse(stored.get('avent-pompes-v1')).opened['2026'], [1]);
   } finally {
-    for (const [key, descriptor] of Object.entries(previous)) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-      else delete globalThis[key];
+    restore();
+  }
+});
+
+test('la séquence fonctionne aussi avec la case 24 déjà ouverte et un appui long au pointeur', async () => {
+  const { grid, reveal, stored, restore } = await setup([1, 24]);
+  try {
+    const box = day => grid.children.find(child => +child.dataset.day === day);
+    for (let i = 0; i < 3; i++) {
+      grid.fire('click', box(24));
+      assert.equal(reveal.hidden, false);
+      reveal.fire('click');
     }
+    grid.fire('pointerdown', box(1), pointer);
+    await wait(650);
+    grid.fire('pointerup', box(1), pointer);
+    grid.fire('click', box(1));
+    await wait(0);
+    assert.equal(reveal.hidden, true);
+    assert.ok(!box(4).classList.contains('locked'));
+    grid.fire('click', box(4));
+    assert.ok(box(4).classList.contains('open'));
+    assert.deepEqual(JSON.parse(stored.get('avent-pompes-v1')).opened['2026'], [1, 24]);
+  } finally {
+    restore();
   }
 });

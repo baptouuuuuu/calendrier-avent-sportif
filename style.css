@@ -29,6 +29,8 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;
 @keyframes pulse{50%{transform:scale(1.07)}}
 .box.open{background:#f8f3e8;color:#9d1424;flex-direction:column;filter:none;box-shadow:0 3px 8px #0006,inset 0 0 0 2px #f4c542}
 .box.open::before,.box.open::after{display:none}
+.box.open .day-number{position:absolute;top:3px;left:3px;z-index:1;min-width:1.6em;height:1.6em;
+ font-size:clamp(10px,2.8vw,14px);background:#9d1424;color:#fff;text-shadow:none}
 .box.open img{width:100%;flex:1;min-height:0;object-fit:contain;padding:2px 2px 0}
 .box.open b{font-size:clamp(15px,5.4vw,24px);line-height:1;padding-bottom:4px}
 .shake{animation:shake .35s}

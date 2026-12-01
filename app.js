@@ -56,7 +56,7 @@ function parisOffset(ms) {
 let today = 0; // 0 = nothing openable
 let year = 0;
 let testMode = false;
-const testNumbers = new Set([2, 3, 5, 7, 11, 13, 17, 19, 23]);
+let testTaps = 0;
 const testOpened = new Set();
 const grid = $('grid');
 
@@ -85,7 +85,7 @@ function render() {
     if (isOpen) {
       const c = getChallenge(d);
       b.classList.add('open');
-      b.innerHTML = `<img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
+      b.innerHTML = `<span class="day-number" aria-hidden="true">${d}</span><img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
       b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}`);
       b.title = 'Cliquer pour voir l’exercice';
     } else {
@@ -116,15 +116,27 @@ function cancelPress() {
   press = null;
 }
 
+function finishPress() {
+  const activated = press?.activated;
+  cancelPress();
+  setTimeout(() => {
+    suppressClick = false;
+    if (activated) render();
+  }, 0);
+}
+
 function startPress(b, details) {
   cancelPress();
   suppressClick = false;
   const d = +b.dataset.day;
-  if (testMode || !testNumbers.has(d)) return;
+  if (testMode || (d !== 1 && d !== 24)) return;
   press = { ...details, timer: setTimeout(() => {
     suppressClick = true;
-    testMode = true;
-    render();
+    if (d === 1 && testTaps === 3) {
+      testMode = true;
+      press.activated = true;
+    }
+    testTaps = 0;
   }, 600) };
 }
 
@@ -135,34 +147,27 @@ grid.addEventListener('pointerdown', e => {
   if (press) b.setPointerCapture(e.pointerId);
 });
 grid.addEventListener('pointermove', e => {
-  if (press?.pointerId === e.pointerId && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress();
+  if (press?.pointerId === e.pointerId && !suppressClick && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress();
 });
 grid.addEventListener('pointerup', e => {
-  if (press?.pointerId === e.pointerId) {
-    cancelPress();
-    setTimeout(() => { suppressClick = false; }, 0);
-  }
+  if (press?.pointerId === e.pointerId) finishPress();
 });
 grid.addEventListener('pointercancel', e => {
-  if (press?.pointerId === e.pointerId) cancelPress();
-  suppressClick = false;
+  if (press?.pointerId === e.pointerId) finishPress();
 });
 grid.addEventListener('contextmenu', e => {
   const b = e.target.closest('.box');
-  if (b && (isOpened(+b.dataset.day) || testNumbers.has(+b.dataset.day))) e.preventDefault();
+  if (b && (isOpened(+b.dataset.day) || +b.dataset.day === 1 || +b.dataset.day === 24)) e.preventDefault();
 });
 grid.addEventListener('keydown', e => {
   const b = e.target.closest('.box');
   if (b && e.key === ' ' && !e.repeat) startPress(b, { keyboard: true });
 });
 grid.addEventListener('keyup', e => {
-  if (e.key === ' ' && press?.keyboard) {
-    cancelPress();
-    setTimeout(() => { suppressClick = false; }, 0);
-  }
+  if (e.key === ' ' && press?.keyboard) finishPress();
 });
 grid.addEventListener('focusout', () => {
-  if (press?.keyboard) cancelPress();
+  if (press?.keyboard) finishPress();
 });
 
 grid.addEventListener('click', e => {
@@ -173,6 +178,7 @@ grid.addEventListener('click', e => {
   const b = e.target.closest('.box');
   if (!b) return;
   const d = +b.dataset.day;
+  if (!testMode) testTaps = d === 24 ? Math.min(testTaps + 1, 3) : 0;
   if (isOpened(d)) {
     show(d);
     return;
