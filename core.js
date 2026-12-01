@@ -1,4 +1,6 @@
 export const RANGES = [[1, 10, 15, 25], [11, 20, 25, 40], [21, 23, 30, 50]];
+export const DIFFICULTY_LEVELS = ['beginner', 'easy', 'medium', 'hard', 'extreme'];
+const DIFFICULTY_MULTIPLIERS = { beginner: 0.5, easy: 0.75, medium: 1, hard: 1.25, extreme: 1.5 };
 export const EXERCISES = [
   { id: 'wide-grip-push-ups', name: 'Pompes larges' },
   { id: 'push-up', name: 'Pompes classiques' },
@@ -31,8 +33,10 @@ export function calendarOrder(seed) {
   return days;
 }
 
-// Deterministic per (seed, day) so a revealed box never changes.
-export function challenge(seed, day, original = false) {
+// Deterministic per (seed, day, difficulty) so a revealed box never changes.
+export function challenge(seed, day, original = false, difficulty = 'medium') {
+  const multiplier = DIFFICULTY_MULTIPLIERS[difficulty];
+  if (multiplier === undefined) throw new RangeError(`Difficulté inconnue : ${difficulty}`);
   const rnd = mulberry32((seed ^ Math.imul(day, 0x9E3779B1)) >>> 0);
   const exercises = original ? ORIGINAL_EXERCISES : EXERCISES;
   const previous = !original && day > 1 ? challenge(seed, day - 1).exercise.id : null;
@@ -44,9 +48,12 @@ export function challenge(seed, day, original = false) {
     const [min, max] = exercise.seconds;
     return { exercise, value: min + 10 * Math.floor(rnd() * ((max - min) / 10 + 1)) };
   }
-  if (day === 24) return { exercise, value: 60 };
-  const [, , min, max] = RANGES.find(([a, b]) => day >= a && day <= b);
-  return { exercise, value: min + Math.floor(rnd() * (max - min + 1)) };
+  let baseValue = 60;
+  if (day !== 24) {
+    const [, , min, max] = RANGES.find(([a, b]) => day >= a && day <= b);
+    baseValue = min + Math.floor(rnd() * (max - min + 1));
+  }
+  return { exercise, value: Math.max(1, Math.round(baseValue * multiplier)) };
 }
 
 export function parisDate(ms) {

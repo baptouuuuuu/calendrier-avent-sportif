@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { challenge } from '../core.js';
 
 class Element {
   constructor() {
@@ -28,9 +29,10 @@ class Element {
 let instance = 0;
 async function setup(opened = []) {
   const elements = Object.fromEntries(
-    ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB'].map(id => [id, new Element()])
+    ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB', 'difficulty'].map(id => [id, new Element()])
   );
   elements.reveal.hidden = true;
+  elements.difficulty.value = 'medium';
   const stored = new Map([['avent-pompes-v1', JSON.stringify({
     seed: 1, opened: { 2026: opened }, legacyOpened: {}
   })]]);
@@ -145,6 +147,30 @@ test('la séquence fonctionne aussi avec la case 24 déjà ouverte et un appui l
     grid.fire('click', box(4));
     assert.ok(box(4).classList.contains('open'));
     assert.deepEqual(JSON.parse(stored.get('avent-pompes-v1')).opened['2026'], [1, 24]);
+  } finally {
+    restore();
+  }
+});
+
+test('le niveau choisi s’applique aux cases suivantes et ne modifie pas une case ouverte', async () => {
+  const { grid, difficulty, rCount, stored, restore } = await setup();
+  try {
+    const box = day => grid.children.find(child => +child.dataset.day === day);
+    difficulty.value = 'extreme';
+    difficulty.fire('change', difficulty, { target: difficulty });
+    grid.fire('click', box(1));
+
+    const first = challenge(1, 1, false, 'extreme');
+    assert.equal(rCount.textContent, first.exercise.seconds ? `${first.value} s` : `${first.value}`);
+    const saved = JSON.parse(stored.get('avent-pompes-v1'));
+    assert.equal(saved.difficulty, 'extreme');
+    assert.equal(saved.openedDifficulties['2026']['1'], 'extreme');
+
+    difficulty.value = 'beginner';
+    difficulty.fire('change', difficulty, { target: difficulty });
+    grid.fire('click', box(1));
+    assert.equal(rCount.textContent, first.exercise.seconds ? `${first.value} s` : `${first.value}`);
+    assert.equal(JSON.parse(stored.get('avent-pompes-v1')).difficulty, 'beginner');
   } finally {
     restore();
   }

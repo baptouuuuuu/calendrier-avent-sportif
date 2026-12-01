@@ -1,4 +1,4 @@
-import { calendarOrder, challenge, parisDate } from './core.js';
+import { calendarOrder, challenge, DIFFICULTY_LEVELS, parisDate } from './core.js';
 
 const IMG = 'https://raw.githubusercontent.com/RepDB/exercise-dataset/f12da458a90f353a86c953f204304d5a8bd98275/images/flat/';
 const KEY = 'avent-pompes-v1';
@@ -11,14 +11,23 @@ function load() {
       if (!s.legacyOpened) {
         s.legacyOpened = Object.fromEntries(Object.entries(s.opened).map(([y, days]) => [y, [...days]]));
       }
+      if (!DIFFICULTY_LEVELS.includes(s.difficulty)) s.difficulty = 'medium';
+      if (!s.openedDifficulties || typeof s.openedDifficulties !== 'object') s.openedDifficulties = {};
       return s;
     }
   } catch {}
-  return { seed: crypto.getRandomValues(new Uint32Array(1))[0], opened: {}, legacyOpened: {} };
+  return {
+    seed: crypto.getRandomValues(new Uint32Array(1))[0],
+    opened: {},
+    legacyOpened: {},
+    difficulty: 'medium',
+    openedDifficulties: {}
+  };
 }
 const state = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 save();
+$('difficulty').value = state.difficulty;
 
 // Server time: Date header of our own host (same origin), then public time APIs.
 async function serverNow() {
@@ -65,7 +74,11 @@ function isOpened(d) {
 }
 
 function getChallenge(d) {
-  return challenge(state.seed, d, (state.legacyOpened[year] || []).includes(d));
+  const isSaved = (state.opened[year] || []).includes(d);
+  const difficulty = isSaved
+    ? state.openedDifficulties[year]?.[d] || 'medium'
+    : state.difficulty;
+  return challenge(state.seed, d, (state.legacyOpened[year] || []).includes(d), difficulty);
 }
 function amount(c) {
   return c.exercise.seconds ? `${c.value} s` : `${c.value}`;
@@ -191,12 +204,18 @@ grid.addEventListener('click', e => {
     testOpened.add(d);
   } else {
     (state.opened[year] || (state.opened[year] = [])).push(d);
+    (state.openedDifficulties[year] || (state.openedDifficulties[year] = {}))[d] = state.difficulty;
     save();
   }
   render();
   if (!testMode) show(d);
 });
 $('reveal').addEventListener('click', () => { $('reveal').hidden = true; });
+$('difficulty').addEventListener('change', e => {
+  if (!DIFFICULTY_LEVELS.includes(e.target.value)) return;
+  state.difficulty = e.target.value;
+  save();
+});
 
 (async () => {
   render();

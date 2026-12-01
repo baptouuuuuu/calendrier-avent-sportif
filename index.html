@@ -11,6 +11,16 @@
 <div class="snow" aria-hidden="true"></div>
 <main>
   <div class="garland" aria-hidden="true"></div>
+  <div class="difficulty-bar">
+    <label for="difficulty">Difficulté</label>
+    <select id="difficulty" aria-label="Difficulté des prochaines cases">
+      <option value="beginner">Débutant</option>
+      <option value="easy">Facile</option>
+      <option value="medium" selected>Moyen</option>
+      <option value="hard">Difficile</option>
+      <option value="extreme">Extrême</option>
+    </select>
+  </div>
   <div id="grid" class="grid" role="grid"></div>
 </main>
 <div id="reveal" class="reveal" hidden>
