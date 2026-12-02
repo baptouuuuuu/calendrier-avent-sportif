@@ -65,6 +65,20 @@ export function challenge(seed, day, original = false, difficulty = 'medium') {
   return { exercise, value: Math.max(1, Math.round(baseValue * multiplier)), difficulty };
 }
 
+export function bonusChallenge(excludedId, difficulty = 'medium', random = Math.random) {
+  const multiplier = DIFFICULTY_MULTIPLIERS[difficulty];
+  if (multiplier === undefined) throw new RangeError(`Difficulté inconnue : ${difficulty}`);
+  const choices = EXERCISES.filter(({ id }) => id !== excludedId);
+  const exercise = choices[Math.floor(random() * choices.length)];
+  if (exercise.seconds) {
+    const [min, max] = exercise.seconds;
+    const baseValue = min + 10 * Math.floor(random() * ((max - min) / 10 + 1));
+    return { exercise, value: Math.max(10, Math.round(baseValue * multiplier / 10) * 10), difficulty };
+  }
+  const baseValue = 25 + Math.floor(random() * 16);
+  return { exercise, value: Math.max(1, Math.round(baseValue * multiplier)), difficulty };
+}
+
 export function parisDate(ms) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric'

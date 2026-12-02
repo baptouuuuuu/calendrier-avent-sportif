@@ -30,9 +30,11 @@ class Element {
 let instance = 0;
 async function setup(opened = [], savedState = null, date = 'Tue, 01 Dec 2026 12:00:00 GMT') {
   const elements = Object.fromEntries(
-    ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB', 'difficulty', 'done', 'notDone', 'more', 'saveError', 'closeReveal'].map(id => [id, new Element()])
+    ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB', 'difficulty', 'done', 'notDone', 'more', 'saveError', 'closeReveal', 'bonus', 'bCount', 'bName', 'bA', 'bB', 'closeBonus', 'tomorrow', 'closeTomorrow'].map(id => [id, new Element()])
   );
   elements.reveal.hidden = true;
+  elements.bonus.hidden = true;
+  elements.tomorrow.hidden = true;
   elements.difficulty.value = 'medium';
   const stored = new Map([['avent-pompes-v1', savedState || JSON.stringify({
     seed: 1, opened: { 2026: opened }, legacyOpened: {}
@@ -245,6 +247,40 @@ test('le niveau choisi s’applique aux cases suivantes et ne modifie pas une ca
     grid.fire('click', box(1));
     assert.equal(rCount.textContent, first.exercise.seconds ? `${first.value} s` : `${first.value}`);
     assert.equal(JSON.parse(stored.get('avent-pompes-v1')).difficulty, 'beginner');
+  } finally {
+    restore();
+  }
+});
+
+test('cinq clics rapides ouvrent un exercice bonus différent du dernier, selon la difficulté', async () => {
+  const { grid, difficulty, bonus, bName, bCount, reveal, restore } = await setup([1]);
+  try {
+    const box = day => grid.children.find(child => +child.dataset.day === day);
+    difficulty.value = 'beginner';
+    difficulty.fire('change', difficulty, { target: difficulty });
+    const last = challenge(1, 1).exercise;
+    for (let i = 0; i < 4; i++) grid.fire('click', box(10));
+    assert.equal(bonus.hidden, true);
+    grid.fire('click', box(10));
+    assert.equal(bonus.hidden, false);
+    assert.equal(reveal.hidden, true);
+    assert.notEqual(bName.textContent, last.name);
+    assert.ok(+bCount.textContent.replace(' s', '') <= 45);
+  } finally {
+    restore();
+  }
+});
+
+test('la case du lendemain ouvre une fenêtre au lieu de se révéler', async () => {
+  const { grid, tomorrow, closeTomorrow, stored, restore } = await setup([], null, 'Tue, 01 Dec 2026 12:00:00 GMT');
+  try {
+    const box = day => grid.children.find(child => +child.dataset.day === day);
+    grid.fire('click', box(2));
+    assert.equal(tomorrow.hidden, false);
+    assert.ok(!box(2).classList.contains('open'));
+    assert.deepEqual(JSON.parse(stored.get('avent-pompes-v1')).opened['2026'] ?? [], []);
+    closeTomorrow.fire('click');
+    assert.equal(tomorrow.hidden, true);
   } finally {
     restore();
   }

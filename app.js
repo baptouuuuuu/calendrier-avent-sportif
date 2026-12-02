@@ -1,4 +1,4 @@
-import { calendarOrder, challenge, DIFFICULTY_LABELS, DIFFICULTY_LEVELS, parisDate } from './core.js';
+import { bonusChallenge, calendarOrder, challenge, DIFFICULTY_LABELS, DIFFICULTY_LEVELS, parisDate } from './core.js';
 
 const IMG = 'https://raw.githubusercontent.com/RepDB/exercise-dataset/f12da458a90f353a86c953f204304d5a8bd98275/images/flat/';
 const KEY = 'avent-pompes-v1';
@@ -159,6 +159,35 @@ function setCompletion(completion) {
   render();
 }
 
+const BURST_CLICKS = 5;
+const BURST_GAP_MS = 700;
+let burst = { day: 0, count: 0, time: 0 };
+let lastExerciseId = null;
+
+function registerClick(d) {
+  const now = Date.now();
+  burst = burst.day === d && now - burst.time <= BURST_GAP_MS
+    ? { day: d, count: burst.count + 1, time: now }
+    : { day: d, count: 1, time: now };
+  if (burst.count < BURST_CLICKS) return false;
+  burst = { day: 0, count: 0, time: 0 };
+  return true;
+}
+
+function showBonus() {
+  const opened = state.opened[year] || [];
+  const previous = lastExerciseId || (opened.length ? getChallenge(opened[opened.length - 1]).exercise.id : null);
+  const c = bonusChallenge(previous, state.difficulty);
+  lastExerciseId = c.exercise.id;
+  $('bCount').textContent = amount(c);
+  $('bName').textContent = c.exercise.name;
+  $('bA').src = image(c, 'start');
+  $('bB').src = image(c, 'peak');
+  $('reveal').hidden = true;
+  $('tomorrow').hidden = true;
+  $('bonus').hidden = false;
+}
+
 let press = null;
 let suppressClick = false;
 
@@ -229,9 +258,17 @@ grid.addEventListener('click', e => {
   const b = e.target.closest('.box');
   if (!b) return;
   const d = +b.dataset.day;
+  if (registerClick(d)) {
+    showBonus();
+    return;
+  }
   if (!testMode) testTaps = d === 24 ? Math.min(testTaps + 1, 3) : 0;
   if (isOpened(d)) {
     show(d);
+    return;
+  }
+  if (!testMode && today > 0 && d === today + 1) {
+    $('tomorrow').hidden = false;
     return;
   }
   if (!testMode && d !== today) {
@@ -253,7 +290,14 @@ $('notDone').addEventListener('click', () => setCompletion('notDone'));
 $('closeReveal').addEventListener('click', () => { $('reveal').hidden = true; });
 $('reveal').addEventListener('click', e => {
   if (e.target === $('reveal')) $('reveal').hidden = true;
+  if (burst.day && !e.target.closest?.('button,a') && registerClick(burst.day)) showBonus();
 });
+for (const [overlay, close] of [['bonus', 'closeBonus'], ['tomorrow', 'closeTomorrow']]) {
+  $(close).addEventListener('click', () => { $(overlay).hidden = true; });
+  $(overlay).addEventListener('click', e => {
+    if (e.target === $(overlay)) $(overlay).hidden = true;
+  });
+}
 $('difficulty').addEventListener('change', e => {
   if (!DIFFICULTY_LEVELS.includes(e.target.value)) return;
   state.difficulty = e.target.value;
