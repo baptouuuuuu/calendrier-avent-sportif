@@ -286,6 +286,40 @@ test('la case du lendemain ouvre une fenêtre au lieu de se révéler', async ()
   }
 });
 
+test('seules les cases passées non ouvertes sont assombries', async () => {
+  const { grid, reveal, restore } = await setup([1], null, 'Thu, 03 Dec 2026 12:00:00 GMT');
+  try {
+    const box = day => grid.children.find(child => +child.dataset.day === day);
+    assert.ok(box(1).classList.contains('open'));
+    assert.ok(!box(1).classList.contains('missed'));
+    assert.ok(box(2).classList.contains('missed'));
+    assert.match(box(2).attributes['aria-label'], /non ouvert à temps/);
+    assert.ok(box(3).classList.contains('today'));
+    assert.ok(!box(3).classList.contains('missed'));
+    assert.ok(box(4).classList.contains('locked'));
+    assert.ok(!box(4).classList.contains('missed'));
+    grid.fire('click', box(2));
+    assert.ok(!box(2).classList.contains('open'));
+    assert.equal(reveal.hidden, true);
+  } finally {
+    restore();
+  }
+});
+
+test('les cases non ouvertes restent assombries après le 24 décembre mais pas avant décembre', async () => {
+  for (const [date, missed] of [
+    ['Fri, 25 Dec 2026 12:00:00 GMT', true],
+    ['Mon, 30 Nov 2026 12:00:00 GMT', false]
+  ]) {
+    const { grid, restore } = await setup([], null, date);
+    try {
+      assert.equal(grid.children.find(child => +child.dataset.day === 24).classList.contains('missed'), missed);
+    } finally {
+      restore();
+    }
+  }
+});
+
 test('secouer le téléphone mélange les cases sans changer les défis ouverts', async () => {
   const listeners = {};
   globalThis.DeviceMotionEvent = class {};
@@ -294,8 +328,6 @@ test('secouer le téléphone mélange les cases sans changer les défis ouverts'
   try {
     const order = () => grid.children.map(child => child.dataset.day).join();
     const html = grid.children.find(child => +child.dataset.day === 1).innerHTML;
-    grid.fire('click', grid.children.find(child => +child.dataset.day === 10));
-    await wait(0);
     const before = order();
     for (let i = 0; i < 3; i++) {
       listeners.devicemotion({ accelerationIncludingGravity: { x: 25, y: 10, z: 5 } });
@@ -304,6 +336,25 @@ test('secouer le téléphone mélange les cases sans changer les défis ouverts'
     assert.notEqual(order(), before);
     assert.equal(grid.children.find(child => +child.dataset.day === 1).innerHTML, html);
     assert.equal(JSON.parse(stored.get('avent-pompes-v1')).seed, 1);
+  } finally {
+    delete globalThis.DeviceMotionEvent;
+    delete globalThis.addEventListener;
+    restore();
+  }
+});
+
+test("aucune autorisation de mouvement n'est demandée sur iPhone", async () => {
+  let requests = 0;
+  const listeners = {};
+  globalThis.DeviceMotionEvent = class {
+    static requestPermission() { requests++; return Promise.resolve('granted'); }
+  };
+  globalThis.addEventListener = (type, fn) => { listeners[type] = fn; };
+  const { grid, restore } = await setup();
+  try {
+    grid.fire('click', grid.children.find(child => +child.dataset.day === 1));
+    assert.equal(requests, 0);
+    assert.equal(listeners.devicemotion, undefined);
   } finally {
     delete globalThis.DeviceMotionEvent;
     delete globalThis.addEventListener;

@@ -72,6 +72,7 @@ function parisOffset(ms) {
 
 let today = 0; // 0 = nothing openable
 let year = 0;
+let passedDay = 0;
 let testMode = false;
 let testTaps = 0;
 const testOpened = new Set();
@@ -122,8 +123,11 @@ function render() {
     } else {
       b.innerHTML = `<span>${d}</span>`;
       if (isToday) b.classList.add('today');
-      else if (!testMode) b.classList.add('locked');
-      b.setAttribute('aria-label', `Jour ${d}`);
+      else if (!testMode) {
+        b.classList.add('locked');
+        if (d <= passedDay) b.classList.add('missed');
+      }
+      b.setAttribute('aria-label', `Jour ${d}${!testMode && d <= passedDay ? ', non ouvert à temps' : ''}`);
     }
     b.dataset.day = d;
     grid.appendChild(b);
@@ -200,8 +204,6 @@ function shuffleBoxes() {
 // Three strong acceleration spikes within one second count as a shake.
 let shakeSpikes = [];
 let lastShake = 0;
-let motionListening = false;
-let motionAsked = false;
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
   if (!a) return;
@@ -216,14 +218,10 @@ function onMotion(e) {
     shuffleBoxes();
   }
 }
-async function enableShake() {
-  if (motionAsked || typeof globalThis.addEventListener !== 'function' || !('DeviceMotionEvent' in globalThis)) return;
-  motionAsked = true;
-  try {
-    if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') return;
-    globalThis.addEventListener('devicemotion', onMotion);
-    motionListening = true;
-  } catch {}
+if (typeof globalThis.addEventListener === 'function' &&
+    typeof globalThis.DeviceMotionEvent === 'function' &&
+    typeof globalThis.DeviceMotionEvent.requestPermission !== 'function') {
+  globalThis.addEventListener('devicemotion', onMotion);
 }
 
 let press = null;
@@ -289,7 +287,6 @@ grid.addEventListener('focusout', () => {
 });
 
 grid.addEventListener('click', e => {
-  enableShake();
   if (suppressClick) {
     suppressClick = false;
     return;
@@ -350,5 +347,6 @@ $('difficulty').addEventListener('change', e => {
   const p = parisDate(now);
   year = p.year;
   today = p.month === 12 && p.day <= 24 ? p.day : 0;
+  passedDay = p.month === 12 ? Math.min(p.day - 1, 24) : 0;
   render();
 })();
