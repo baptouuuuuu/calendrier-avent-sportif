@@ -13,12 +13,14 @@ function load() {
       }
       if (!DIFFICULTY_LEVELS.includes(s.difficulty)) s.difficulty = 'medium';
       if (!s.openedDifficulties || typeof s.openedDifficulties !== 'object') s.openedDifficulties = {};
+      if (!Number.isInteger(s.orderSeed)) s.orderSeed = s.seed;
       if (!s.completion || typeof s.completion !== 'object') s.completion = {};
       return s;
     }
   } catch {}
   return {
     seed: crypto.getRandomValues(new Uint32Array(1))[0],
+    orderSeed: null,
     opened: {},
     legacyOpened: {},
     difficulty: 'medium',
@@ -27,6 +29,7 @@ function load() {
   };
 }
 const state = load();
+if (!Number.isInteger(state.orderSeed)) state.orderSeed = state.seed;
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
   catch { return false; }
@@ -102,7 +105,7 @@ function image(c, phase) {
 
 function render() {
   grid.innerHTML = '';
-  for (const d of calendarOrder(state.seed)) {
+  for (const d of calendarOrder(state.orderSeed)) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'box c' + (d % 4);
@@ -188,6 +191,41 @@ function showBonus() {
   $('bonus').hidden = false;
 }
 
+function shuffleBoxes() {
+  state.orderSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+  save();
+  render();
+}
+
+// Three strong acceleration spikes within one second count as a shake.
+let shakeSpikes = [];
+let lastShake = 0;
+let motionListening = false;
+let motionAsked = false;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a) return;
+  const now = Date.now();
+  const delta = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0) - 9.8;
+  if (Math.abs(delta) < 18) return;
+  if (shakeSpikes.length && now - shakeSpikes[shakeSpikes.length - 1] < 120) return;
+  shakeSpikes = shakeSpikes.filter(t => now - t < 1000).concat(now);
+  if (shakeSpikes.length >= 3 && now - lastShake > 2000) {
+    shakeSpikes = [];
+    lastShake = now;
+    shuffleBoxes();
+  }
+}
+async function enableShake() {
+  if (motionAsked || typeof globalThis.addEventListener !== 'function' || !('DeviceMotionEvent' in globalThis)) return;
+  motionAsked = true;
+  try {
+    if (typeof DeviceMotionEvent.requestPermission === 'function' && await DeviceMotionEvent.requestPermission() !== 'granted') return;
+    globalThis.addEventListener('devicemotion', onMotion);
+    motionListening = true;
+  } catch {}
+}
+
 let press = null;
 let suppressClick = false;
 
@@ -251,6 +289,7 @@ grid.addEventListener('focusout', () => {
 });
 
 grid.addEventListener('click', e => {
+  enableShake();
   if (suppressClick) {
     suppressClick = false;
     return;

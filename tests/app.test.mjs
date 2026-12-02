@@ -285,3 +285,28 @@ test('la case du lendemain ouvre une fenêtre au lieu de se révéler', async ()
     restore();
   }
 });
+
+test('secouer le téléphone mélange les cases sans changer les défis ouverts', async () => {
+  const listeners = {};
+  globalThis.DeviceMotionEvent = class {};
+  globalThis.addEventListener = (type, fn) => { listeners[type] = fn; };
+  const { grid, stored, restore } = await setup([1]);
+  try {
+    const order = () => grid.children.map(child => child.dataset.day).join();
+    const html = grid.children.find(child => +child.dataset.day === 1).innerHTML;
+    grid.fire('click', grid.children.find(child => +child.dataset.day === 10));
+    await wait(0);
+    const before = order();
+    for (let i = 0; i < 3; i++) {
+      listeners.devicemotion({ accelerationIncludingGravity: { x: 25, y: 10, z: 5 } });
+      await wait(130);
+    }
+    assert.notEqual(order(), before);
+    assert.equal(grid.children.find(child => +child.dataset.day === 1).innerHTML, html);
+    assert.equal(JSON.parse(stored.get('avent-pompes-v1')).seed, 1);
+  } finally {
+    delete globalThis.DeviceMotionEvent;
+    delete globalThis.addEventListener;
+    restore();
+  }
+});
