@@ -13,6 +13,7 @@ function load() {
       }
       if (!DIFFICULTY_LEVELS.includes(s.difficulty)) s.difficulty = 'medium';
       if (!s.openedDifficulties || typeof s.openedDifficulties !== 'object') s.openedDifficulties = {};
+      if (!s.completion || typeof s.completion !== 'object') s.completion = {};
       return s;
     }
   } catch {}
@@ -21,11 +22,15 @@ function load() {
     opened: {},
     legacyOpened: {},
     difficulty: 'medium',
-    openedDifficulties: {}
+    openedDifficulties: {},
+    completion: {}
   };
 }
 const state = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+  catch { return false; }
+};
 save();
 $('difficulty').value = state.difficulty;
 
@@ -67,10 +72,18 @@ let year = 0;
 let testMode = false;
 let testTaps = 0;
 const testOpened = new Set();
+const testCompletion = {};
 const grid = $('grid');
+let currentDay = null;
 
 function isOpened(d) {
   return (state.opened[year] || []).includes(d) || testOpened.has(d);
+}
+
+function completionFor(d) {
+  return (state.opened[year] || []).includes(d)
+    ? state.completion[year]?.[d]
+    : testCompletion[d];
 }
 
 function getChallenge(d) {
@@ -97,9 +110,11 @@ function render() {
     const isToday = d === today;
     if (isOpen) {
       const c = getChallenge(d);
+      const completion = completionFor(d);
+      const status = completion === 'done' ? 'Fait' : completion === 'notDone' ? 'Pas fait' : '';
       b.classList.add('open');
-      b.innerHTML = `<span class="day-number" aria-hidden="true">${d}</span><small class="difficulty-tag difficulty-${c.difficulty}">${DIFFICULTY_LABELS[c.difficulty]}</small><img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
-      b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}, difficulté ${DIFFICULTY_LABELS[c.difficulty]}`);
+      b.innerHTML = `<span class="day-number" aria-hidden="true">${d}</span><small class="difficulty-tag difficulty-${c.difficulty}">${DIFFICULTY_LABELS[c.difficulty]}</small>${status ? `<small class="completion-badge ${completion}" aria-hidden="true">${completion === 'done' ? '✓' : '✕'}</small>` : ''}<img src="${image(c, 'peak')}" alt=""><b>${amount(c)}</b>`;
+      b.setAttribute('aria-label', `Jour ${d} : ${c.exercise.name}, ${c.value} ${c.exercise.seconds ? 'secondes' : 'répétitions'}, difficulté ${DIFFICULTY_LABELS[c.difficulty]}${status ? `, ${status}` : ''}`);
       b.title = 'Cliquer pour voir l’exercice';
     } else {
       b.innerHTML = `<span>${d}</span>`;
@@ -114,11 +129,34 @@ function render() {
 
 function show(d) {
   const c = getChallenge(d);
+  currentDay = d;
   $('rCount').textContent = amount(c);
   $('rName').textContent = c.exercise.name;
   $('rA').src = image(c, 'start');
   $('rB').src = image(c, 'peak');
+  $('saveError').hidden = true;
+  updateCompletion();
   $('reveal').hidden = false;
+}
+
+function updateCompletion() {
+  const completion = completionFor(currentDay);
+  $('done').setAttribute('aria-pressed', String(completion === 'done'));
+  $('notDone').setAttribute('aria-pressed', String(completion === 'notDone'));
+  $('more').hidden = completion !== 'done';
+}
+
+function setCompletion(completion) {
+  if (currentDay === null) return;
+  if ((state.opened[year] || []).includes(currentDay)) {
+    (state.completion[year] || (state.completion[year] = {}))[currentDay] = completion;
+    $('saveError').hidden = save();
+  } else {
+    testCompletion[currentDay] = completion;
+    $('saveError').hidden = true;
+  }
+  updateCompletion();
+  render();
 }
 
 let press = null;
@@ -210,7 +248,12 @@ grid.addEventListener('click', e => {
   render();
   if (!testMode) show(d);
 });
-$('reveal').addEventListener('click', () => { $('reveal').hidden = true; });
+$('done').addEventListener('click', () => setCompletion('done'));
+$('notDone').addEventListener('click', () => setCompletion('notDone'));
+$('closeReveal').addEventListener('click', () => { $('reveal').hidden = true; });
+$('reveal').addEventListener('click', e => {
+  if (e.target === $('reveal')) $('reveal').hidden = true;
+});
 $('difficulty').addEventListener('change', e => {
   if (!DIFFICULTY_LEVELS.includes(e.target.value)) return;
   state.difficulty = e.target.value;

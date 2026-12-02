@@ -8,6 +8,8 @@ La difficulté des prochaines cases est réglable de débutant à extrême (moye
 
 Un clic sur une case ouverte affiche à nouveau son exercice. Pour activer le mode test, cliquez trois fois sur la case 24, puis maintenez la case 1 appuyée (ou maintenez la barre d'espace au clavier) ; les cases s'y ouvrent sans afficher la fenêtre.
 
+Dans la fenêtre d'un exercice, choisissez « Fait » ou « Pas fait » : une coche ou une croix apparaît sur la case. Sans choix, aucun symbole n'est affiché. Le choix reste modifiable et enregistré localement pour chaque jour et chaque année. Après « Fait », un lien permet de créer une séance avec Fitness Maker. Les cases ouvertes uniquement en mode test ne sont pas enregistrées.
+
 Images des exercices : [RepDB](https://repdb.co) ([licence](https://github.com/RepDB/exercise-dataset/blob/f12da458a90f353a86c953f204304d5a8bd98275/LICENSE-DATA.md)).
 
 Le déploiement GitHub Pages versionne automatiquement les fichiers JavaScript et CSS selon leur contenu. La page HTML elle-même reste soumise au cache de GitHub Pages : une mise à jour peut donc prendre quelques minutes à apparaître.

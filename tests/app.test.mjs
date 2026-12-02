@@ -7,6 +7,7 @@ class Element {
     this.dataset = {};
     this.children = [];
     this.listeners = {};
+    this.attributes = {};
     this.classes = new Set();
     this.classList = {
       add: name => this.classes.add(name),
@@ -17,7 +18,7 @@ class Element {
   set innerHTML(value) { this.html = value; this.children = []; }
   get innerHTML() { return this.html; }
   appendChild(child) { this.children.push(child); }
-  setAttribute() {}
+  setAttribute(name, value) { this.attributes[name] = value; }
   setPointerCapture() {}
   closest() { return this; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
@@ -27,13 +28,13 @@ class Element {
 }
 
 let instance = 0;
-async function setup(opened = []) {
+async function setup(opened = [], savedState = null, date = 'Tue, 01 Dec 2026 12:00:00 GMT') {
   const elements = Object.fromEntries(
-    ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB', 'difficulty'].map(id => [id, new Element()])
+    ['grid', 'reveal', 'rCount', 'rName', 'rA', 'rB', 'difficulty', 'done', 'notDone', 'more', 'saveError', 'closeReveal'].map(id => [id, new Element()])
   );
   elements.reveal.hidden = true;
   elements.difficulty.value = 'medium';
-  const stored = new Map([['avent-pompes-v1', JSON.stringify({
+  const stored = new Map([['avent-pompes-v1', savedState || JSON.stringify({
     seed: 1, opened: { 2026: opened }, legacyOpened: {}
   })]]);
   const globals = {
@@ -43,7 +44,7 @@ async function setup(opened = []) {
       setItem: (key, value) => stored.set(key, value)
     },
     location: { pathname: '/' },
-    fetch: async () => ({ headers: { get: () => 'Tue, 01 Dec 2026 12:00:00 GMT' } })
+    fetch: async () => ({ headers: { get: () => date } })
   };
   const previous = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   Object.assign(globalThis, globals);
@@ -64,7 +65,7 @@ const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 10, clientY
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 test('trois clics sur 24 puis un appui long sur 1 activent le mode test', async () => {
-  const { grid, reveal, stored, restore } = await setup();
+  const { grid, reveal, done, more, stored, restore } = await setup();
   try {
     const box = day => grid.children.find(child => +child.dataset.day === day);
     const click = day => grid.fire('click', box(day));
@@ -122,9 +123,81 @@ test('trois clics sur 24 puis un appui long sur 1 activent le mode test', async 
     assert.equal(reveal.hidden, true);
     click(4);
     assert.equal(reveal.hidden, false);
+    done.fire('click');
+    assert.equal(more.hidden, false);
+    assert.match(box(4).innerHTML, /completion-badge done/);
     assert.deepEqual(JSON.parse(stored.get('avent-pompes-v1')).opened['2026'], [1]);
+    assert.equal(JSON.parse(stored.get('avent-pompes-v1')).completion['2026'], undefined);
   } finally {
     restore();
+  }
+});
+
+test('un échec de sauvegarde du choix est signalé', async () => {
+  const { grid, done, saveError, restore } = await setup([1]);
+  try {
+    grid.fire('click', grid.children.find(child => +child.dataset.day === 1));
+    globalThis.localStorage.setItem = () => { throw new Error('storage unavailable'); };
+    done.fire('click');
+    assert.equal(saveError.hidden, false);
+  } finally {
+    restore();
+  }
+});
+
+test('le choix fait ou pas fait est modifiable, visible et conservé par jour et par année', async () => {
+  let app = await setup([1, 2]);
+  let saved;
+  try {
+    const box = day => app.grid.children.find(child => +child.dataset.day === day);
+    app.grid.fire('click', box(1));
+    assert.doesNotMatch(box(1).innerHTML, /completion-badge/);
+    assert.equal(app.more.hidden, true);
+    assert.equal(app.done.attributes['aria-pressed'], 'false');
+    assert.equal(app.notDone.attributes['aria-pressed'], 'false');
+
+    app.done.fire('click');
+    assert.equal(app.reveal.hidden, false);
+    assert.equal(app.more.hidden, false);
+    assert.equal(app.done.attributes['aria-pressed'], 'true');
+    assert.match(box(1).innerHTML, /completion-badge done/);
+    assert.match(box(1).attributes['aria-label'], /Fait/);
+    assert.doesNotMatch(box(2).innerHTML, /completion-badge/);
+    saved = app.stored.get('avent-pompes-v1');
+  } finally {
+    app.restore();
+  }
+
+  app = await setup([], saved);
+  try {
+    const box = day => app.grid.children.find(child => +child.dataset.day === day);
+    app.grid.fire('click', box(1));
+    assert.equal(app.more.hidden, false);
+    assert.match(box(1).innerHTML, /completion-badge done/);
+    app.notDone.fire('click');
+    assert.equal(app.more.hidden, true);
+    assert.equal(app.notDone.attributes['aria-pressed'], 'true');
+    assert.equal(app.done.attributes['aria-pressed'], 'false');
+    assert.match(box(1).innerHTML, /completion-badge notDone/);
+    assert.match(box(1).attributes['aria-label'], /Pas fait/);
+    app.reveal.fire('click', app.rName);
+    assert.equal(app.reveal.hidden, false);
+    app.closeReveal.fire('click');
+    assert.equal(app.reveal.hidden, true);
+    saved = app.stored.get('avent-pompes-v1');
+    assert.equal(JSON.parse(saved).completion['2026']['1'], 'notDone');
+  } finally {
+    app.restore();
+  }
+
+  app = await setup([], saved, 'Wed, 01 Dec 2027 12:00:00 GMT');
+  try {
+    const box = () => app.grid.children.find(child => +child.dataset.day === 1);
+    app.grid.fire('click', box());
+    assert.doesNotMatch(box().innerHTML, /completion-badge/);
+    assert.equal(app.more.hidden, true);
+  } finally {
+    app.restore();
   }
 });
 
