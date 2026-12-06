@@ -1,4 +1,4 @@
-import { bonusChallenge, calendarOrder, challenge, DIFFICULTY_LABELS, DIFFICULTY_LEVELS, parisDate } from './core.js';
+import { bonusChallenge, calendarOrder, challenge, DIFFICULTY_LABELS, DIFFICULTY_LEVELS, legacyChallenge, parisDate } from './core.js';
 
 const IMG = 'https://raw.githubusercontent.com/RepDB/exercise-dataset/f12da458a90f353a86c953f204304d5a8bd98275/images/flat/';
 const KEY = 'avent-pompes-v1';
@@ -15,6 +15,7 @@ function load() {
       if (!s.openedDifficulties || typeof s.openedDifficulties !== 'object') s.openedDifficulties = {};
       if (!Number.isInteger(s.orderSeed)) s.orderSeed = s.seed;
       if (!s.completion || typeof s.completion !== 'object') s.completion = {};
+      if (!s.challengeVersions || typeof s.challengeVersions !== 'object') s.challengeVersions = {};
       return s;
     }
   } catch {}
@@ -25,7 +26,8 @@ function load() {
     legacyOpened: {},
     difficulty: 'medium',
     openedDifficulties: {},
-    completion: {}
+    completion: {},
+    challengeVersions: {}
   };
 }
 const state = load();
@@ -95,7 +97,21 @@ function getChallenge(d) {
   const difficulty = isSaved
     ? state.openedDifficulties[year]?.[d] || 'medium'
     : state.difficulty;
-  return challenge(state.seed, d, (state.legacyOpened[year] || []).includes(d), difficulty);
+  const isLegacy = (state.legacyOpened[year] || []).includes(d);
+  if (isSaved && state.challengeVersions[year]?.[d] !== 2) {
+    return legacyChallenge(state.seed, d, isLegacy, difficulty);
+  }
+  const previousSessions = (state.opened[year] || [])
+    .filter(day => day < d)
+    .sort((a, b) => b - a)
+    .slice(0, 3)
+    .map(day => {
+      const oldChallenge = state.challengeVersions[year]?.[day] !== 2;
+      return oldChallenge
+        ? legacyChallenge(state.seed, day, (state.legacyOpened[year] || []).includes(day)).exercise.id
+        : getChallenge(day).exercise.id;
+    });
+  return challenge(state.seed, d, false, difficulty, previousSessions);
 }
 function amount(c) {
   return c.exercise.seconds ? `${c.value} s` : `${c.value}`;
@@ -316,6 +332,7 @@ grid.addEventListener('click', e => {
   } else {
     (state.opened[year] || (state.opened[year] = [])).push(d);
     (state.openedDifficulties[year] || (state.openedDifficulties[year] = {}))[d] = state.difficulty;
+    (state.challengeVersions[year] || (state.challengeVersions[year] = {}))[d] = 2;
     save();
   }
   render();

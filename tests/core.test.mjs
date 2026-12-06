@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { calendarOrder, challenge } from '../core.js';
+import { calendarOrder, challenge, legacyChallenge } from '../core.js';
 
 test('les cases sont mélangées dans un ordre stable et complet', () => {
   for (const seed of [0, 123, 999]) {
@@ -69,14 +69,24 @@ test('la difficulté ajuste les répétitions et les durées', () => {
   assert.throws(() => challenge(1, 1, false, 'unknown'), RangeError);
 });
 
-test('les nouveaux calendriers ne proposent jamais deux exercices identiques à la suite', () => {
+test('les nouveaux calendriers gardent un tirage aléatoire sans répéter un exercice sur trois jours', () => {
   for (let seed = 0; seed < 100; seed++) {
-    let previous;
     for (let day = 1; day <= 24; day++) {
       const { exercise } = challenge(seed, day);
-      assert.notEqual(exercise.id, previous, `seed ${seed}, jour ${day}`);
-      previous = exercise.id;
+      const previous = Array.from({ length: Math.min(3, day - 1) }, (_, i) => challenge(seed, day - i - 1).exercise.id);
+      assert.ok(!previous.includes(exercise.id), `seed ${seed}, jour ${day}`);
     }
+  }
+});
+
+test('les anciens défis gardent leur exercice et leur nombre', () => {
+  for (const [seed, day, id, value] of [
+    [123, 12, 'cossack-squat', 29],
+    [999, 7, 'cossack-squat', 18]
+  ]) {
+    const c = legacyChallenge(seed, day);
+    assert.equal(c.exercise.id, id);
+    assert.equal(c.value, value);
   }
 });
 

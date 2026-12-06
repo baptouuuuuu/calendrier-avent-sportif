@@ -40,15 +40,50 @@ export function calendarOrder(seed) {
   return days;
 }
 
-// Deterministic per (seed, day, difficulty) so a revealed box never changes.
-export function challenge(seed, day, original = false, difficulty = 'medium') {
+// Preserve the previous generator for challenges already saved by older versions.
+export function legacyChallenge(seed, day, original = false, difficulty = 'medium') {
   const multiplier = DIFFICULTY_MULTIPLIERS[difficulty];
   if (multiplier === undefined) throw new RangeError(`Difficulté inconnue : ${difficulty}`);
   const rnd = mulberry32((seed ^ Math.imul(day, 0x9E3779B1)) >>> 0);
   const exercises = original ? ORIGINAL_EXERCISES : EXERCISES;
-  const previous = !original && day > 1 ? challenge(seed, day - 1).exercise.id : null;
+  const previous = !original && day > 1 ? legacyChallenge(seed, day - 1).exercise.id : null;
   const choices = !original && day > 1
     ? exercises.filter(({ id }) => id !== previous)
+    : exercises;
+  const exercise = choices[Math.floor(rnd() * choices.length)];
+  if (exercise.seconds) {
+    const [min, max] = exercise.seconds;
+    const baseValue = min + 10 * Math.floor(rnd() * ((max - min) / 10 + 1));
+    const value = Math.max(10, Math.round(baseValue * multiplier / 10) * 10);
+    return { exercise, value, difficulty };
+  }
+  let baseValue = 60;
+  if (day !== 24) {
+    const [, , min, max] = RANGES.find(([a, b]) => day >= a && day <= b);
+    baseValue = min + Math.floor(rnd() * (max - min + 1));
+  }
+  return { exercise, value: Math.max(1, Math.round(baseValue * multiplier)), difficulty };
+}
+
+// Deterministic per (seed, day, difficulty) so a revealed box never changes.
+export function challenge(seed, day, original = false, difficulty = 'medium', excludedIds = []) {
+  const multiplier = DIFFICULTY_MULTIPLIERS[difficulty];
+  if (multiplier === undefined) throw new RangeError(`Difficulté inconnue : ${difficulty}`);
+  const rnd = mulberry32((seed ^ Math.imul(day, 0x9E3779B1)) >>> 0);
+  const exercises = original ? ORIGINAL_EXERCISES : EXERCISES;
+  const history = [];
+  if (!original) {
+    for (let current = 1; current < day; current++) {
+      const currentRnd = mulberry32((seed ^ Math.imul(current, 0x9E3779B1)) >>> 0);
+      const excluded = new Set(history.slice(-3));
+      const choices = current === 1 ? exercises : exercises.filter(({ id }) => !excluded.has(id));
+      history.push(choices[Math.floor(currentRnd() * choices.length)].id);
+    }
+  }
+  const previous = history.slice(-3);
+  const excluded = new Set([...previous, ...excludedIds]);
+  const choices = !original && day > 1
+    ? exercises.filter(({ id }) => !excluded.has(id))
     : exercises;
   const exercise = choices[Math.floor(rnd() * choices.length)];
   if (exercise.seconds) {

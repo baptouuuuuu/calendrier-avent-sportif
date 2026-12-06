@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { challenge } from '../core.js';
+import { challenge, legacyChallenge } from '../core.js';
 
 class Element {
   constructor() {
@@ -247,6 +247,19 @@ test('le niveau choisi s’applique aux cases suivantes et ne modifie pas une ca
     grid.fire('click', box(1));
     assert.equal(rCount.textContent, first.exercise.seconds ? `${first.value} s` : `${first.value}`);
     assert.equal(JSON.parse(stored.get('avent-pompes-v1')).difficulty, 'beginner');
+  } finally {
+    restore();
+  }
+});
+
+test('un nouveau défi évite les exercices des trois dernières séances ouvertes', async () => {
+  const { grid, rName, stored, restore } = await setup([1, 3, 4], null, 'Sat, 05 Dec 2026 12:00:00 GMT');
+  try {
+    const box = day => grid.children.find(child => +child.dataset.day === day);
+    const previous = [1, 3, 4].map(day => legacyChallenge(1, day).exercise.name);
+    grid.fire('click', box(5));
+    assert.ok(!previous.includes(rName.textContent));
+    assert.equal(JSON.parse(stored.get('avent-pompes-v1')).challengeVersions['2026']['5'], 2);
   } finally {
     restore();
   }
